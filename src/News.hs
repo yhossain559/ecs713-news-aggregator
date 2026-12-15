@@ -1,14 +1,16 @@
 module News
-  ( NewsItem (..)
+  ( NewsArticle (..)
   ) where
 
-data NewsItem = NewsItem
-  { newsId :: String
-  , title :: String
-  , source :: String
-  , url :: String
-  , summary :: String
-  , publishedAt :: String
-  , tags :: [String]
+import Data.Text (Text)
+
+data NewsArticle = NewsArticle
+  { articleId :: Maybe Int
+  , headline :: Text
+  , source :: Text
+  , publishedDate :: Maybe Text
+  , articleUrl :: Text
+  , summary :: Maybe Text
+  , category :: Maybe Text
   }
-  deriving (Eq, Show, Read)
+  deriving (Eq, Show)

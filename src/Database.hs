@@ -6,27 +6,27 @@ module Database
   , findNewsById
   ) where
 
-import News (NewsItem, newsId)
+import News (NewsArticle, articleId)
 import NewsCollector (collectNews)
 
-newtype NewsDatabase = NewsDatabase [NewsItem]
+newtype NewsDatabase = NewsDatabase [NewsArticle]
   deriving (Eq, Show)
 
 emptyDatabase :: NewsDatabase
 emptyDatabase = NewsDatabase []
 
-insertNews :: NewsItem -> NewsDatabase -> NewsDatabase
-insertNews item (NewsDatabase items) =
-  NewsDatabase (collectNews (item : items))
+insertNews :: NewsArticle -> NewsDatabase -> NewsDatabase
+insertNews article (NewsDatabase articles) =
+  NewsDatabase (collectNews (article : articles))
 
-allNews :: NewsDatabase -> [NewsItem]
-allNews (NewsDatabase items) = items
+allNews :: NewsDatabase -> [NewsArticle]
+allNews (NewsDatabase articles) = articles
 
-findNewsById :: String -> NewsDatabase -> Maybe NewsItem
-findNewsById identifier (NewsDatabase items) =
-  findFirst ((== identifier) . newsId) items
+findNewsById :: Int -> NewsDatabase -> Maybe NewsArticle
+findNewsById identifier (NewsDatabase articles) =
+  findFirst ((== Just identifier) . articleId) articles
   where
     findFirst _ [] = Nothing
-    findFirst predicate (item : rest)
-      | predicate item = Just item
+    findFirst predicate (article : rest)
+      | predicate article = Just article
       | otherwise = findFirst predicate rest

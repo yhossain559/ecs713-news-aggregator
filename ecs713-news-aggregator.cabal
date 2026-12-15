@@ -6,30 +6,35 @@ build-type: Simple
 library
   hs-source-dirs: src
   exposed-modules:
-      Clustering
-      Database
       News
       NewsCollector
+      Database
+      Clustering
       SampleData
       UserInterface
   build-depends:
-      base >=4.14 && <5
+      base >=4.19 && <5
     , containers
+    , text
   default-language: Haskell2010
+  ghc-options: -Wall
 
 executable ecs713-news-aggregator
   hs-source-dirs: app
   main-is: Main.hs
   build-depends:
-      base >=4.14 && <5
+      base >=4.19 && <5
     , ecs713-news-aggregator
   default-language: Haskell2010
+  ghc-options: -Wall
 
 test-suite ecs713-news-aggregator-test
   type: exitcode-stdio-1.0
   hs-source-dirs: test
   main-is: Spec.hs
   build-depends:
-      base >=4.14 && <5
+      base >=4.19 && <5
     , ecs713-news-aggregator
+    , hspec
   default-language: Haskell2010
+  ghc-options: -Wall

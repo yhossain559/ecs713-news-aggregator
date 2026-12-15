@@ -1,3 +1,4 @@
-resolver: lts-22.43
+resolver: lts-24.66
+
 packages:
-- .
+  - .

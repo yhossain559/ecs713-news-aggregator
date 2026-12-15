@@ -1,7 +1,25 @@
+# Haskell and Stack
 .stack-work/
+dist/
 dist-newstyle/
 *.hi
 *.o
 *.dyn_hi
 *.dyn_o
+
+# Local databases
+*.sqlite
+*.sqlite3
+*.db
+
+# Secrets
+.env
+.env.*
+
+# VS Code
+.vscode/*
+!.vscode/extensions.json
+
+# Operating system
 .DS_Store
+Thumbs.db

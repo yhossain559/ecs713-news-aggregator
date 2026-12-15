@@ -2,17 +2,18 @@ module UserInterface
   ( renderNews
   ) where
 
-import News (NewsItem (..))
+import qualified Data.Text as Text
+import News (NewsArticle (..))
 
-renderNews :: [NewsItem] -> String
+renderNews :: [NewsArticle] -> String
 renderNews [] = "No news available."
-renderNews items = unlines (concatMap renderItem items)
+renderNews articles = unlines (concatMap renderArticle articles)
   where
-    renderItem item =
-      [ title item
-      , "  Source: " ++ source item
-      , "  Published: " ++ publishedAt item
-      , "  " ++ summary item
-      , "  " ++ url item
+    renderArticle article =
+      [ Text.unpack (headline article)
+      , "  Source: " ++ Text.unpack (source article)
+      , "  Published: " ++ maybe "Unknown" Text.unpack (publishedDate article)
+      , "  " ++ maybe "No summary available." Text.unpack (summary article)
+      , "  " ++ Text.unpack (articleUrl article)
       , ""
       ]
