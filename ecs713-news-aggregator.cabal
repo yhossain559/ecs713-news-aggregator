@@ -1,0 +1,35 @@
+cabal-version: 2.4
+name: ecs713-news-aggregator
+version: 0.1.0.0
+build-type: Simple
+
+library
+  hs-source-dirs: src
+  exposed-modules:
+      Clustering
+      Database
+      News
+      NewsCollector
+      SampleData
+      UserInterface
+  build-depends:
+      base >=4.14 && <5
+    , containers
+  default-language: Haskell2010
+
+executable ecs713-news-aggregator
+  hs-source-dirs: app
+  main-is: Main.hs
+  build-depends:
+      base >=4.14 && <5
+    , ecs713-news-aggregator
+  default-language: Haskell2010
+
+test-suite ecs713-news-aggregator-test
+  type: exitcode-stdio-1.0
+  hs-source-dirs: test
+  main-is: Spec.hs
+  build-depends:
+      base >=4.14 && <5
+    , ecs713-news-aggregator
+  default-language: Haskell2010
