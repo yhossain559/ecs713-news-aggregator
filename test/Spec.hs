@@ -9,10 +9,10 @@ import Clustering
   , normaliseHeadline
   )
 import qualified Data.Set as Set
-import Database (allNews, emptyDatabase, findNewsById, insertNews)
+import Database (allNews, initialiseDatabase, withDatabase, findNewsById, insertNews)
 import News (NewsArticle (..))
 import NewsCollector (collectNews)
-import Test.Hspec (describe, hspec, it, shouldBe)
+import Test.Hspec (describe, hspec, it, shouldBe, shouldReturn)
 
 main :: IO ()
 main = hspec $ do
@@ -24,14 +24,28 @@ main = hspec $ do
       collectNews [articleWithoutId, articleWithoutId]
         `shouldBe` [articleWithoutId, articleWithoutId]
 
-  describe "Database" $ do
-    it "inserts and finds an article by ID" $ do
-      let database = insertNews articleOne emptyDatabase
-      findNewsById 1 database `shouldBe` Just articleOne
-    it "keeps the most recently inserted article for an existing ID" $ do
-      let database =
-            insertNews articleDuplicate (insertNews articleOne emptyDatabase)
-      allNews database `shouldBe` [articleDuplicate]
+  describe "SQLite storage" $ do
+    it "creates the schema automatically and preserves rows on reinitialisation" $
+      withDatabase ":memory:" $ \db -> do
+        insertNews db articleWithoutId
+        initialiseDatabase db
+        allNews db `shouldReturn` [articleOne]
+        findNewsById db 1 `shouldReturn` Just articleOne
+        findNewsById db 2 `shouldReturn` Nothing
+
+    it "keeps the first record for a repeated URL even with a different ID" $
+      withDatabase ":memory:" $ \db -> do
+        insertNews db articleOne
+        insertNews db (articleDuplicate {articleId = Just 90})
+        allNews db `shouldReturn` [articleOne]
+
+    it "stores distinct URLs and preserves missing optional fields" $
+      withDatabase ":memory:" $ \db -> do
+        let other = articleOne {articleUrl = "https://example.org/other",
+                                publishedDate = Nothing, summary = Nothing, category = Nothing}
+        insertNews db articleOne
+        insertNews db other
+        allNews db `shouldReturn` [articleOne, other {articleId = Just 2}]
 
   describe "headline normalisation and clustering" $ do
     it "normalises case, punctuation, and common words" $
@@ -63,6 +77,16 @@ main = hspec $ do
           exactMatch = articleOne {headline = "solar battery grid storage"}
       map length (clusterArticles 0.5 [first, exactMatch]) `shouldBe` [2]
       map length (clusterArticles 0.51 [first, exactMatch]) `shouldBe` [1, 1]
+
+    it "returns no groups for an empty input" $
+      clusterArticles defaultThreshold [] `shouldBe` []
+
+    it "joins disjoint headlines through a bridge and preserves input order" $ do
+      let first = articleOne {headline = "rail strike"}
+          lastStory = articleOne {headline = "pay talks"}
+          bridge = articleOne {headline = "rail strike pay talks"}
+          stories = [first, lastStory, bridge]
+      clusterArticles 0.5 stories `shouldBe` [stories]
 
     it "keeps empty headlines as separate singleton groups" $ do
       let first = articleOne {headline = "the and of"}

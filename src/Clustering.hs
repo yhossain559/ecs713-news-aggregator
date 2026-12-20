@@ -51,7 +51,7 @@ jaccardSimilarity left right
 clusterArticles :: Double -> [NewsArticle] -> [[NewsArticle]]
 clusterArticles threshold articles
   | not (threshold >= 0 && threshold <= 1) = map (: []) articles
-  | otherwise = buildComponents (zip [0 ..] articles)
+  | otherwise = buildComponents (zip [0 :: Int ..] (map (normaliseHeadline . headline) articles))
   where
     buildComponents [] = []
     buildComponents (firstArticle : remainingArticles) =
@@ -60,7 +60,7 @@ clusterArticles threshold articles
             grow [firstArticle] (Set.singleton firstIndex) remainingArticles
           component =
             [ article
-            | (index, article) <- firstArticle : remainingArticles
+            | (index, article) <- zip [0 :: Int ..] articles
             , index `Set.member` componentIndices
             ]
        in component : buildComponents unclustered
@@ -69,15 +69,13 @@ clusterArticles threshold articles
       (componentIndices, remaining)
     grow (current : frontier) componentIndices remaining =
       let (neighbours, nonNeighbours) =
-            partition (isRelated (snd current)) remaining
+            partition (isRelated (snd current) . snd) remaining
           discoveredIndices = Set.fromList (map fst neighbours)
        in grow
             (frontier ++ neighbours)
             (Set.union componentIndices discoveredIndices)
             nonNeighbours
 
-    isRelated firstArticle secondArticle =
-      let firstWords = normaliseHeadline (headline firstArticle)
-          secondWords = normaliseHeadline (headline secondArticle)
-       in not (Set.null firstWords || Set.null secondWords)
-            && jaccardSimilarity firstWords secondWords >= threshold
+    isRelated firstWords secondWords =
+      not (Set.null firstWords || Set.null secondWords)
+        && jaccardSimilarity firstWords secondWords >= threshold
