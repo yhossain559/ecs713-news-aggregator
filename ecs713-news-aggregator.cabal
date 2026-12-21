@@ -2,6 +2,7 @@ cabal-version: 2.4
 name: ecs713-news-aggregator
 version: 0.1.0.0
 build-type: Simple
+extra-source-files: data/labelled-stories.csv
 
 library
   hs-source-dirs: src
@@ -15,6 +16,10 @@ library
   build-depends:
       base >=4.19 && <5
     , containers
+    , bytestring
+    , http-client
+    , http-client-tls
+    , xml-conduit
     , sqlite-simple
     , text
   default-language: Haskell2010
@@ -33,10 +38,13 @@ test-suite ecs713-news-aggregator-test
   type: exitcode-stdio-1.0
   hs-source-dirs: test
   main-is: Spec.hs
+  other-modules: Evaluation
   build-depends:
       base >=4.19 && <5
     , containers
     , ecs713-news-aggregator
     , hspec
+    , bytestring
+    , text
   default-language: Haskell2010
   ghc-options: -Wall

@@ -11,11 +11,63 @@ import Clustering
 import qualified Data.Set as Set
 import Database (allNews, initialiseDatabase, withDatabase, findNewsById, insertNews)
 import News (NewsArticle (..))
-import NewsCollector (collectNews)
-import Test.Hspec (describe, hspec, it, shouldBe, shouldReturn)
+import NewsCollector (collectNews, collectFeeds, parseRSS, ukFeeds)
+import Data.Either (isLeft)
+import Data.List (sort)
+import qualified Data.Text as T
+import Evaluation (loadFixture, scores)
+import UserInterface (filterNews, renderArticleHtml)
+import Test.Hspec (describe, hspec, it, shouldBe, shouldReturn, shouldSatisfy)
 
 main :: IO ()
 main = hspec $ do
+  describe "RSS collection" $ do
+    let rss = "<rss><channel><item><title> A &amp; B </title><link>https://example.org/story</link>\
+              \<description><![CDATA[News today]]></description><pubDate>Monday</pubDate>\
+              \<category>UK</category></item><item><title>Missing link</title></item>\
+              \<item><title> </title><link>https://example.org</link></item></channel></rss>"
+        story = NewsArticle Nothing "A & B" "BBC News" (Just "Monday")
+                  "https://example.org/story" (Just "News today") (Just "UK")
+    it "decodes RSS fields and skips incomplete items" $
+      parseRSS "BBC News" rss `shouldBe` Right [story]
+    it "rejects broken XML and feeds without valid items" $ do
+      parseRSS "BBC News" "<rss><channel>" `shouldSatisfy` isLeft
+      parseRSS "BBC News" "<rss><channel/></rss>" `shouldSatisfy` isLeft
+    it "preserves successful results and names failed feeds" $ do
+      let download url = pure $ if "bbci" `T.isInfixOf` T.pack url then Right rss else Left "timeout"
+      collectFeeds download ukFeeds `shouldReturn` ([story], ["The Guardian: timeout"])
+    it "continues after a malformed first feed" $ do
+      let download url = pure $ Right $ if "bbci" `T.isInfixOf` T.pack url then "<bad>" else rss
+      collectFeeds download ukFeeds `shouldReturn`
+        ([story {source = "The Guardian"}], ["BBC News: Malformed XML"])
+
+  describe "labelled CSV" $ do
+    it "forms seven groups from twelve stories" $ do
+      articles <- map snd <$> loadFixture
+      length articles `shouldBe` 12
+      sort (map length (clusterArticles defaultThreshold articles)) `shouldBe` [1,1,1,2,2,2,3]
+    it "counts true positives, false positives and missed pairs at each cutoff" $ do
+      rows <- loadFixture
+      [scores t rows | t <- [0.25, defaultThreshold, 0.75]]
+        `shouldBe` [(6,3,0), (6,0,0), (1,0,5)]
+    it "combines case-insensitive keyword and exact category filters" $ do
+      articles <- map snd <$> loadFixture
+      length (filterNews " RAIL " "" articles) `shouldBe` 4
+      length (filterNews "" "sport" articles) `shouldBe` 2
+      filterNews "rail" "Sport" articles `shouldBe` []
+      filterNews "summary" "Science" [articleOne] `shouldBe` [articleOne]
+
+  describe "article HTML" $ do
+    it "escapes text and quoted link attributes" $ do
+      let html = renderArticleHtml (articleOne {headline = "<script>&", summary = Just "it's",
+                    articleUrl = "https://example.org/?a=1&b=\"x\""})
+      html `shouldSatisfy` T.isInfixOf "&lt;script&gt;&amp;"
+      html `shouldSatisfy` T.isInfixOf "it&#39;s"
+      html `shouldSatisfy` T.isInfixOf "?a=1&amp;b=&quot;x&quot;"
+    it "omits unsafe links" $
+      renderArticleHtml (articleOne {articleUrl = "javascript:alert(1)"})
+        `shouldSatisfy` (not . T.isInfixOf "href=")
+
   describe "collectNews" $ do
     it "keeps the first article for each known ID" $
       collectNews [articleOne, articleDuplicate]
